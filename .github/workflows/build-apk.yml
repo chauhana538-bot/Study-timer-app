@@ -1,0 +1,47 @@
+name: Build Flutter APK from ZIP
+
+on:
+  workflow_dispatch: {}
+  push:
+    paths:
+      - 'study_timer_flutter_project_with_android.zip'
+      - '.github/workflows/**'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Ensure unzip installed
+        run: sudo apt-get update && sudo apt-get install -y unzip
+
+      - name: Unpack project ZIP (if present)
+        run: |
+          if [ -f study_timer_flutter_project_with_android.zip ]; then
+            unzip -o study_timer_flutter_project_with_android.zip -d project
+            ls -la project
+          else
+            echo "ZIP not found in repo root. Please upload study_timer_flutter_project_with_android.zip and re-run."
+            exit 1
+          fi
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 'stable'
+
+      - name: Install packages
+        working-directory: project
+        run: flutter pub get
+
+      - name: Build debug apk
+        working-directory: project
+        run: flutter build apk --debug
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: project/build/app/outputs/flutter-apk/app-debug.apk
